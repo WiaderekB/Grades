@@ -35,7 +35,6 @@ routes:
     name: Zwolnienie
     groups: [tests, activity, small, project]
     gates: [{group: tests, min: 16}, {min: 32}]
+    pointsMax: 40
     fixedGrade: 4
     unavailableAfter: E
-scale: [[50, 3], [60, 3.5], [70, 4], [80, 4.5], [90, 5]]
-strictScale: true

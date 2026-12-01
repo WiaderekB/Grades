@@ -42,4 +42,3 @@ routes:
     groups: [written, control, active, lab, homework, project]
     gates: [{group: written, min: 18}, {group: control, min: 34}]
     unavailableAfter: E
-scale: [[51, 3], [61, 3.5], [71, 4], [81, 4.5], [91, 5]]

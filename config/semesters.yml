@@ -1,4 +1,12 @@
 - id: 2026Z
   name: Semestr zimowy
   year: 2026/2027
+  start: '2026-10-01'
+  end: '2027-02-21'
   courses: [apro, mat1, mat2, potec, spin, wcyb, papin]
+- id: 2026L
+  name: Semestr letni
+  year: 2026/2027
+  start: '2027-02-22'
+  end: '2027-09-30'
+  courses: []

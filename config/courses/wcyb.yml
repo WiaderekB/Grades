@@ -25,4 +25,3 @@ routes:
     name: Zaliczenie semestralne
     groups: [tests, labs, project, bonus]
     gates: [{each: tests, fraction: 0.5}, {each: labs, fraction: 0.5}, {each: project, fraction: 0.5}]
-scale: [[50, 3], [60, 3.5], [70, 4], [80, 4.5], [90, 5]]

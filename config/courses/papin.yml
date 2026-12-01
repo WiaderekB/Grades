@@ -3,7 +3,8 @@ name: Pozatechniczne aspekty pracy inżyniera
 sources: [USOS]
 icon: people
 notes:
-  - Dostępne są tylko wyniki cząstkowe z USOS. Po otrzymaniu regulaminu uzupełnij maksima i skalę ocen w pliku PAPIN.
+  - W USOS brakuje maksimów poszczególnych zadań. Znane wyniki są sumowane do 100 pkt.
+estimateRemainder: true
 groups:
   - id: classes
     name: Zajęcia i zadania

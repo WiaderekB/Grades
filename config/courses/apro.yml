@@ -32,4 +32,3 @@ routes:
     name: Zaliczenie semestralne
     groups: [tests, labs, individual, repo, activity, project]
     gates: [{group: individual, min: 8}]
-scale: [[50, 3], [60, 3.5], [70, 4], [80, 4.5], [90, 5]]

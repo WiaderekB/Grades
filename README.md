@@ -1,37 +1,59 @@
 # Grades
 
-Osobisty dziennik punktów w formie instalowalnej PWA. Tablica zimowa 2026/2027 obejmuje APRO1, MAT1, MAT2, POTEC, SPIN, WCYB i PAPIN. Kliknij kartę, uzupełnij wyniki i wybierz **Zapisz wyniki**. W szczegółach MAT1 i MAT2 można zmieniać ścieżkę zaliczenia, zachowując wyniki wspólnych prac.
+Dziennik punktów PW z tablicami semestrów, konfiguracją YAML i prognozą oceny dla każdej ścieżki zaliczenia. Przeglądarka, REST API i MCP korzystają z tych samych wyników w SQLite.
 
-## Uruchomienie
+## Uruchomienie lokalne
 
-Z katalogu projektu:
+Wymagane są Node.js 24 i Ruby z biblioteką Psych. Przy pierwszym uruchomieniu po sklonowaniu skopiuj `.env.example` do `.env` i uzupełnij dane. W lokalnym katalogu autora plik `.env` może być już skonfigurowany.
 
 ```sh
 ruby scripts/build.rb
-python3 -m http.server 4187 --directory dist
+node --env-file=.env server/index.mjs
 ```
 
-Otwórz http://localhost:4187. Budowanie wymaga Ruby 2.6 lub nowszego z biblioteką standardową. Wersja produkcyjna ma wyłącznie statyczne zasoby. Testy po zbudowaniu katalogu: `node --test tests/*.test.mjs` (Node 20+).
+Otwórz http://localhost:8080. Dziennik wymaga uruchomienia backendu. Testy można uruchomić po zbudowaniu aplikacji poleceniem `node --test tests/*.test.mjs`.
 
-## Coolify
+| Zmienna | Znaczenie |
+| --- | --- |
+| `GRADES_USER`, `GRADES_PASSWORD` | Login i hasło do jednego prywatnego konta. Serwer wymaga obu wartości. |
+| `GRADES_API_TOKEN` | Oddzielny sekret Bearer dla klienta REST lub MCP. Pusta wartość wyłącza dostęp przez token. |
+| `GRADES_ORIGIN` | Adres widziany przez przeglądarkę. Lokalnie `http://localhost:8080`, produkcyjnie `https://grades.wiaderek.xyz`. |
+| `GRADES_DATA_DIR` | Katalog bazy SQLite. Domyślnie `data/`, w obrazie Docker `/data`. |
+| `GRADES_BIND`, `PORT` | Adres i port nasłuchu. Lokalnie `127.0.0.1:8080`, w kontenerze `0.0.0.0:8080`. |
 
-Dodaj aplikację z repozytorium Git. Wybierz **Dockerfile**, katalog bazowy projektu i plik `/Dockerfile`. Kontener nasłuchuje na **8080**. Skieruj DNS dla `grades.wiaderek.xyz` na swój reverse proxy. Powiąż domenę HTTPS z portem wewnętrznym 8080 (w polu domeny Coolify: `https://grades.wiaderek.xyz:8080`). Przy własnym Nginx Proxy Manager skieruj ruch do aplikacji zgodnie z konfiguracją swojej sieci. Sprawdzenie zdrowia kontenera odczytuje stronę główną.
+Losowy sekret można wygenerować poleceniem `openssl rand -hex 32`. Użyj różnych wartości dla hasła i tokenu. Pliki `.env` i baza danych są wyłączone z Git i kontekstu budowania obrazu.
 
-Na iPhonie/iPadzie użyj opcji dodania strony do ekranu początkowego. Na Macu można dodać stronę do Docka. Pierwsze otwarcie online zapisuje zasoby na potrzeby pracy offline. Nowa wersja aktywuje się po zamknięciu kart poprzedniej wersji.
+## Wdrożenie na Coolify
 
-## Wyniki i prywatność
+1. Dodaj aplikację z repozytorium i wybierz **Dockerfile** oraz port wewnętrzny **8080**.
+2. Ustaw domenę HTTPS kierującą do tego portu. W zmiennych aplikacji ustaw `GRADES_ORIGIN=https://grades.wiaderek.xyz`, login, hasło i token.
+3. Zamontuj trwały wolumen pod **/data** i zapewnij użytkownikowi kontenera `node` prawo zapisu. Wolumen przechowuje wyniki, tablice oraz zmiany YAML.
+4. Uruchom wdrożenie. Endpoint zdrowia to `GET /health`. Wykonuj kopie bazy przez mechanizm backupu SQLite lub kopiuj wolumen przy zatrzymanym kontenerze.
+5. Przy aktualizacji poprzedniej statycznej PWA zamknij wszystkie jej karty i otwórz ją ponownie. Zaloguj się i wybierz **Dane → Importuj poprzedni dziennik z urządzenia** albo zaimportuj wcześniejszy plik JSON.
 
-Wyniki są przechowywane lokalnie dla danej domeny i przeglądarki. **Dane → Eksportuj wyniki** tworzy kopię JSON. **Importuj wyniki** scala ją z dziennikiem i pozwala rozwiązać konflikty. Można w ten sposób przenosić wyniki pomiędzy urządzeniami. Wyczyszczenie danych witryny usuwa lokalny dziennik.
+## Baza danych
 
-USOS i LeON pełnią rolę źródeł do ręcznego przepisywania punktów. Kopię startową z udostępnionych raportów można zaimportować tak samo jak własny eksport. Prywatne raporty i kopie z katalogu `private/` są wyłączone z Git i obrazu Docker. W LeON wybieraj pozycję swojej grupy oraz kolumnę z oceną. W USOS wybieraj wyniki cząstkowe. Wiersze sum, brakujące i ukryte wyniki pomijaj. Wynik poprawkowy wpisz w miejsce poprzedniego, jeśli tak przewiduje regulamin.
+Plik bazy to `data/grades.sqlite` lokalnie i `/data/grades.sqlite` w kontenerze. Pełny schemat znajduje się w [server/schema.sql](server/schema.sql). Tabela `semesters` przechowuje tablice, `courses` zachowuje oryginalny YAML, a `semester_courses` przypisuje przedmioty do semestrów. Każdy zapisany wynik zajmuje oddzielny wiersz w `scores` pod kluczem semestr–przedmiot–pole. Zero jest wartością punktową, a wyczyszczenie pola usuwa wiersz. Zmiana wyników i zwiększenie wersji odbywają się w jednej transakcji.
 
-W szczegółach przedmiotu wybierz **Punkty** albo **Procenty**. Możesz także wkleić wartość z jednostką, np. `70,85 %` z LeON lub `14,17 pkt` z USOS. Dla kolokwium za 20 pkt oba wpisy oznaczają ten sam wynik. Pola bez znanego maksimum oraz zbiorcze pule aktywności przyjmują punkty. Jeśli podasz tylko jeden ze składników puli, prognoza pokaże przedział do czasu uzupełnienia drugiego.
+Przy pierwszym wdrożeniu nowy wolumen otrzymuje konfiguracje semestrów i przedmiotów. Aby przenieść całą lokalną bazę razem z własnymi zmianami YAML, skopiuj jej spójną kopię zapasową do pustego wolumenu przed uruchomieniem kontenera. Do przeniesienia samych wyników służy import JSON w zakładce **Dane**.
 
-## Semestry i konfiguracje YAML
+## Korzystanie z dziennika
 
-Tablice są zdefiniowane w `config/semesters.yml`. Lista `courses` wskazuje nazwy plików w `config/courses/` bez rozszerzenia. Można używać tej samej konfiguracji w kilku semestrach. Klucz zapisu zawiera identyfikator semestru i przedmiotu. Zachowuj identyfikatory elementów przy zmianie nazw. Po zmianie YAML przebuduj aplikację lub wykonaj ponowny deploy.
+Na wejściu aplikacja otwiera tablicę bieżącą według daty w Warszawie. Odnośnik z identyfikatorem semestru, np. `/#2026L`, otwiera wskazaną tablicę. Jeżeli w danym dniu nie ma semestru, aplikacja wybiera ostatni zakończony lub najbliższy przyszły. Początkowy zestaw obejmuje zimę i lato 2026/27. Lato zaczyna się 22 lutego i czeka na dodanie przedmiotów. [Harmonogram PW](https://pw.edu.pl/studia/harmonogram-roku-akademickiego)
 
-Przykład kompletnego pliku przedmiotu:
+W widoku przedmiotu wpisz punkty lub wartość z symbolem procentu. Przykładowo **14,17** i **70,85%** oznaczają ten sam wynik kolokwium za 20 pkt. W przypadku pozycji bez znanego maksimum wpisz punkty. Zero oznacza ocenioną pracę, a puste pole oczekuje na wynik. Prognoza przelicza się podczas pisania. Przycisk **Zapisz wyniki** utrwala zmiany.
+
+Wszystkie oceny korzystają z tej samej tabeli w `config/grading.yml`. Wyniki końcowe są przeliczane na **0–100 pkt**, włącznie z bonusem. Domyślne progi dla ocen od 3,0 do 5,0 to 50, 60, 70, 80 i 90 pkt. Warunki dotyczące obecności, minimów poszczególnych prac i zwolnienia z egzaminu obowiązują osobno. Karta i szczegóły pokazują ścieżki jednocześnie. Przy zwolnieniu MAT1 punkty z 40 przeliczane są na 100, a spełnienie warunków daje stałą ocenę 4,0.
+
+**Obecne tempo** uzupełnia przyszłe wyniki procentem uzyskanym dotąd w danej części. Brak danych lub nieznane maksima mogą dać przedział. **Od teraz 100%** zachowuje dotychczasowe wyniki i zakłada komplet pozostałych punktów o znanej puli. Na PAPIN znana jest łączna skala, lecz brakuje maksimów zadań, więc 100 pozostaje górnym oszacowaniem do czasu uzupełnienia konfiguracji.
+
+Sesja trwa 12 godzin. Otwarta, zalogowana karta może pracować offline w czasie ważności sesji. Zapisane offline zmiany są przechowywane na urządzeniu do czasu przesłania. Przy konflikcie wybierz **Dane → Połącz zmiany offline**. Możesz także wyeksportować oczekujące wyniki i wczytać wersję serwera. Zarządzanie konfiguracją, logowanie i wylogowanie wymagają połączenia. Restart serwera zamyka jego sesje.
+
+## Konfiguracja przedmiotów i semestrów
+
+**Zarządzaj → Przedmioty** pozwala dodać przedmiot z szablonu, wczytać plik YAML, edytować tekst, przypisać przedmiot do tablic i go usunąć. Jeden przedmiot może mieć wspólny regulamin w kilku semestrach i osobne wyniki w każdym z nich. Usunięcie przedmiotu wymaga potwierdzenia i obejmuje jego wyniki. Zmiana YAML, która unieważnia zapisane wyniki, jest odrzucana. **Zarządzaj → Semestry** pozwala dodawać i edytować nazwy, daty i lata akademickie.
+
+Katalog `config/courses/` oraz `config/semesters.yml` zasilają nową bazę przy pierwszym uruchomieniu. Późniejsze edycje z interfejsu są przechowywane w bazie. Globalna tabela ocen jest odczytywana z konfiguracji podczas startu serwera.
 
 ```yaml
 code: FIZ
@@ -45,32 +67,46 @@ groups:
     name: Laboratoria
     items: [[L1, Pomiary, 30], [L2, Sprawozdanie, 30]]
 routes:
-  - id: usual
+  - id: semester
     name: Zaliczenie semestralne
     groups: [tests, labs]
     gates: [{group: labs, min: 30}]
-scale: [[50, 3], [60, 3.5], [70, 4], [80, 4.5], [90, 5]]
 ```
 
 | Pole | Działanie |
 | --- | --- |
-| `items`, `series`, `seriesList` | Nazwane pozycje, seria lub kilka serii. Klucz pozycji musi być unikalny w przedmiocie. Trzecia wartość w wierszu jest maksimum. Pominięcie jej oznacza nieznaną pulę. |
-| `factors` w serii | Wartości od 0 do 1. Punkty pozycji są iloczynem czynników i maksimum. |
-| `pool` | Rosnąca pula. Wprowadź sumę punktów oraz maksimum już ocenionych aktywności. |
-| `cap`, `bands` | Limit wspólny dla grupy lub przelicznik progowy, np. procent prac domowych na punkty MAT2. |
-| `bonus` | Opcjonalne punkty. Prognoza tempa zachowuje przyznane bonusy. Scenariusz 100% uwzględnia jeszcze dostępne bonusy o znanym maksimum. |
-| `counters`, `zeroWhen` | Liczniki z opcjonalnym limitem zaliczenia. Przekroczenie limitu może także zerować wybraną grupę, jak aktywność MAT1. Brak wpisu oznacza zero odnotowanych naruszeń. |
-| `routes[].groups`, `weights` | Skład ścieżki i docelowa pula po przeliczeniu wyniku grupy. |
-| `gates` | Warunek `min` (≥) albo `above` (>), dla grupy, grup lub całej sumy. Para `each` i `fraction` wymaga minimum z każdej pozycji grupy. |
-| `fixedGrade`, `unavailableAfter` | Stała ocena po spełnieniu warunków oraz element zamykający ścieżkę po wpisaniu wyniku, także zera. |
-| `scale`, `strictScale` | Rosnące pary [próg, ocena]. Progi domyślnie włączne. Trzeci element `strict` ustawia próg ostry dla jednego wiersza. |
-| `uncertain` | Przedziały (dolna, górna], w których regulamin nie określa oceny. |
-| `notes` | Objaśnienia prowadzącego, rozbieżności w źródłach i zasady poprawek. |
+| `items`, `series`, `seriesList` | Pojedyncze prace lub serie. Pozycja ma ID, nazwę i opcjonalne maksimum. Zachowuj ID przy zmianie nazwy. |
+| `factors` | Wynik ćwiczenia jako iloczyn czynników 0–1 i maksimum. |
+| `pool`, `cap`, `bands` | Narastająca pula zdobytych i ocenionych punktów, limit grupy albo przeliczenie procentów na punkty według progów. |
+| `bonus` | Dodatkowe punkty zaliczane po sprawdzeniu warunków danej ścieżki. |
+| `counters`, `zeroWhen` | Obecność, naruszenia i ewentualne wyzerowanie grupy. |
+| `routes[].weights`, `pointsMax` | Docelowa pula grupy oraz surowe maksimum ścieżki przeliczane na 100. Domyślnie aplikacja sumuje znane maksima grup podstawowych. |
+| `gates` | Minimum dla grupy, grup lub całej surowej sumy. `above` jest progiem ostrym. `each` z `fraction` sprawdza każdą pracę. |
+| `fixedGrade`, `unavailableAfter` | Stała ocena po spełnieniu warunków i element zamykający ścieżkę po wpisaniu wyniku. |
 
-## Jak czytać prognozę
+## REST API i MCP
 
-**Obecne tempo** uzupełnia przyszłe wyniki procentem uzyskanym dotąd w tej samej części. Liczy go jako sumę zdobytych punktów podzieloną przez sumę maksimów ocenionych pozycji. Przy braku historii pokazuje przedział od zera do kompletu w tej części. Dla par zadanie × wejściówka prognozuje brakujące czynniki oddzielnie. Puste pole pozostawia wynik otwarty, a wpisane 0 oznacza już ocenioną pracę.
+Klient AI przekazuje `Authorization: Bearer <GRADES_API_TOKEN>`. Ten token uprawnia do odczytu i zapisu prywatnego dziennika. Każda modyfikacja wymaga najnowszego `revision` odczytanego z serwera. Status 409 przy równoczesnej modyfikacji oznacza, że trzeba odczytać aktualny stan, sprawdzić zmiany i ponowić żądanie.
 
-**Od teraz 100%** zachowuje wpisane wyniki i maksymalizuje pozostałe znane pule. Uwzględnia warunki zaliczenia i obecność. Pozycje bonusowe bez opublikowanego maksimum uwzględnia jedynie w wysokości już przyznanej. Prognozy zakładają udział w przyszłych obowiązkowych aktywnościach.
+| Metoda i ścieżka | Zastosowanie |
+| --- | --- |
+| `GET /api/semesters` | Tablice, daty, ID przedmiotów i numer wersji. |
+| `GET /api/semesters/:board/courses/:course` | Wyniki, klucze pól, regulamin i prognozy wszystkich ścieżek. |
+| `PATCH /api/semesters/:board/courses/:course/scores` | Zmiana wybranych wyników. Treść JSON np. `{"revision":7,"scores":{"K1":14.17,"K2":null}}`. Null czyści pole. |
+| `GET /api/state` | Pełny stan z YAML oraz dziennikiem. |
+| `PUT /api/semesters/:id` | Utworzenie lub edycja tablicy z polami name, year, start, end, revision. |
+| `PUT /api/courses/:id` | Utworzenie lub edycja przedmiotu z polami yaml, semesters, revision. |
+| `DELETE /api/courses/:id` | Usunięcie z polami revision i confirm równym ID. |
+| `PUT /api/journal` | Zastąpienie dziennika zweryfikowaną kopią z polami journal i revision. |
 
-W szczegółach przedmiotu znajdziesz przyjęte reguły. Dla PAPIN raport zawiera wyniki bez skali ocen. Dla POTEC raport obejmuje techniczne maksima USOS, a podział regulaminowych 60 pkt na prace wymaga uzupełnienia. Dla WCYB pozostałe etapy projektu są zbiorcze do czasu podania ich maksimów. MAT1 stosuje limit 4 pkt aktywności z rozpiski semestralnej. Wpisuj punkty w skalach opisanych przy polach.
+MCP jest dostępne przez Streamable HTTP pod **/mcp**. Klient obsługujący nagłówek Bearer może wywołać `list_boards`, `get_course` oraz `update_scores`. Najpierw pobierz przedmiot, a następnie użyj zwróconych kluczy pól oraz revision do zapisu.
+
+Przykład konfiguracji klienta Codex, po udostępnieniu aplikacji pod docelową domeną:
+
+```toml
+[mcp_servers.grades]
+url = "https://grades.wiaderek.xyz/mcp"
+bearer_token_env_var = "GRADES_API_TOKEN"
+```
+
+Ustaw zmienną o tej nazwie także w środowisku klienta. Serwer obsługuje odpowiedzi JSON i bezstanowe wywołania HTTP.

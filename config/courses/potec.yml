@@ -5,7 +5,7 @@ icon: chip
 notes:
   - Regulamin przyznaje 40 pkt za kolokwia i 60 za laboratoria z projektami. USOS pokazuje techniczne maksima 30, 40 i 920. Wpisuj punkty w skali regulaminowej.
   - Brak rozpiski maksimów poszczególnych laboratoriów i projektów. Prognoza tempa pokazuje przedział, dopóki brakuje tych danych.
-  - Regulamin podaje 81–90 dla 4,5 i ponad 91 dla 5. Wynik między 90 a 91 włącznie wymaga potwierdzenia. Od 45 pkt możliwe kolokwium ustne za zgodą prowadzącego.
+  - Od 45 pkt możliwe kolokwium ustne za zgodą prowadzącego.
 groups:
   - id: tests
     name: Kolokwia
@@ -22,5 +22,3 @@ groups:
     items: [[B1, Bonus 1], [B2, Bonus 2], [D1, Bonus duży 1], [D2, Bonus duży 2]]
 counters: [[abs, Nieusprawiedliwione nieobecności, 1]]
 routes: [{id: semester, name: Zaliczenie semestralne, groups: [tests, practical, bonus]}]
-scale: [[51, 3], [61, 3.5], [71, 4], [81, 4.5], [91, 5, strict]]
-uncertain: [[90, 91]]

@@ -2,3 +2,7 @@
 dist
 private
 *.pdf
+.env
+.env.*
+!.env.example
+data/

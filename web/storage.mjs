@@ -47,3 +47,24 @@ export function mergeBackup(current, backup, replace) {
   }
   return {merged, conflicts}
 }
+
+// Apply only the fields edited locally, including cleared scores. Remote
+// changes to other fields survive. A conflict is reported before replacement.
+export function rebaseJournal(base,draft,latest) {
+  const merged=structuredClone(latest), conflicts=[]
+  for(const [id,record] of Object.entries(draft.records)) {
+    const before=base.records[id], remote=latest.records[id]
+    const scores={...remote?.scores}
+    let changed=false
+    for(const key of new Set([...Object.keys(before?.scores ?? {}),...Object.keys(record.scores)])) {
+      const was=before?.scores[key], desired=record.scores[key], current=remote?.scores[key]
+      if(was===desired) continue
+      if(current!==was && current!==desired) conflicts.push(id+' / '+key)
+      if(desired===undefined) delete scores[key]
+      else scores[key]=desired
+      changed=true
+    }
+    if(changed || (!before && !remote)) merged.records[id]={route:remote?.route ?? record.route,scores}
+  }
+  return {merged,conflicts}
+}

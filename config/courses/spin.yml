@@ -21,4 +21,3 @@ groups:
     items: [[B, Aktywność dodatkowa, 10]]
 counters: [[abs, Nieusprawiedliwione nieobecności, 0], [excused, Usprawiedliwione nieobecności, 2]]
 routes: [{id: semester, name: Zaliczenie semestralne, groups: [labs, presentations, docs, bonus], gates: [{groups: [labs, presentations, docs], min: 50}]}]
-scale: [[50, 3], [60, 3.5], [70, 4], [80, 4.5], [90, 5]]

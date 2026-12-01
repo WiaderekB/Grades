@@ -96,7 +96,17 @@ export function evaluate(course, route, scores = {}, scenario = 'earned', upper 
     }
     parts[id] = result
   }
-  const total = sum(Object.values(parts).map(p => p.total))
+  const maximum = course.maximum ?? 100
+  const rawTotal = sum(Object.values(parts).map(p => p.total))
+  const required = course.groups.filter(g => route.groups.includes(g.id) && !g.bonus)
+  const knownCapacity = required.length && required.every(g => parts[g.id].limit != null)
+  const capacity = route.pointsMax ?? (knownCapacity ? sum(required.map(g => parts[g.id].limit)) : maximum)
+  let total = Math.min(maximum, rawTotal * maximum / (capacity || maximum))
+  if (course.estimateRemainder && (scenario === 'perfect' || (scenario === 'trend' && upper))) {
+    const pending = course.groups.some(g => route.groups.includes(g.id) &&
+      g.items.some(i => i.max == null && !known(scores[i.id])))
+    if (pending) total = maximum
+  }
   const blocked = []
   if (route.unavailableAfter && known(scores[route.unavailableAfter])) {
     return {parts, total, grade: null, blocked: ['Przystąpiono do egzaminu'], unavailable: true}

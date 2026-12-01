@@ -16,8 +16,8 @@ test('MAT1 exemption, exam boundaries and forfeiture even with a zero exam', () 
   assert.equal(grade('mat1',scores,1).grade,4)
   assert.equal(grade('mat1',{...scores,E:30}).grade,2)
   assert.equal(grade('mat1',{...scores,E:0},1).unavailable,true)
-  assert.equal(grade('mat1',{K1:10,P:5,E:35}).grade,2)
-  assert.equal(grade('mat1',{K1:10,P:5,E:35.01}).grade,3)
+  assert.equal(grade('mat1',{K1:10,P:5,E:34.99}).grade,2)
+  assert.equal(grade('mat1',{K1:10,P:5,E:35}).grade,3)
   assert.equal(grade('mat1',{'activity.points':4,'counter.abs':3}).parts.activity.total,0)
 })
 test('MAT2 rescales shared results and checks both independent minima', () => {
@@ -43,9 +43,9 @@ test('unobserved groups give a range, discretionary unbounded bonuses stay earne
   const c = course('potec')
   const p = projection(c,c.routes[0],{L1:2,L2:4,B1:3})
   assert.equal(p.low.total,9)
-  assert.equal(p.high.total,103)
-  assert.equal(p.perfect.total,103)
-  assert.equal(grade('potec',{K1:20,K2:20,L1:51}).grade,null)
+  assert.equal(p.high.total,100)
+  assert.equal(p.perfect.total,100)
+  assert.equal(grade('potec',{K1:20,K2:20,L1:51}).grade,5)
 })
 test('SPIN bonus cannot clear base minimum and attendance overrides scores', () => {
   const s = {P1:20,P2:20,D:9,B:10}
@@ -57,10 +57,11 @@ test('WCYB fails a single subminimum despite high total', () => {
   assert.equal(grade('wcyb',{L1:3.9},0,'perfect').grade,2)
   assert.equal(grade('wcyb',{L1:4},0,'perfect').grade,5)
 })
-test('PAPIN records points even with no published scale', () => {
+test('PAPIN uses the common scale with unknown item maxima', () => {
   const result = grade('papin',{Z1:2,Z2a:2})
   assert.equal(result.total,4)
-  assert.equal(result.grade,null)
+  assert.equal(result.grade,2)
+  assert.equal(grade('papin',{Z1:2,Z2a:2},0,'perfect').total,100)
 })
 test('every configured route has attainable finite totals and conservative bounds', () => {
   for (const c of Object.values(catalog.courses)) for (const route of c.routes) {
