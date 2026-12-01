@@ -1,0 +1,4 @@
+dist/
+private/
+.DS_Store
+*.pdf
