@@ -1,7 +1,6 @@
 // A missing score is distinct from an assessed zero. A trend without history
 // spans the possible interval for that category, including mandatory gates.
 const sum = values => values.reduce((total, value) => total + value, 0)
-const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
 const known = value => typeof value === 'number' && Number.isFinite(value)
 export const factorKey = (id, index) => id + '.f' + index
 export const counterKey = id => 'counter.' + id
@@ -20,10 +19,17 @@ function tally(group, scores, scenario, upper) {
   let count = 0
   if (group.pool) {
     limit = group.pool
-    const earned = scores[group.id + '.points'] ?? 0
-    const played = scores[group.id + '.played'] ?? earned
-    total = earned + forecastItem(null, limit - played, played ? earned / played : null, scenario, upper)
-    count = played > 0 ? 1 : 0
+    const earned = scores[group.id + '.points']
+    const played = scores[group.id + '.played']
+    count = known(earned) ? 1 : 0
+    if (known(earned) && known(played)) {
+      const rate = played > 0 ? earned / played : null
+      total = earned + forecastItem(null, limit - played, rate, scenario, upper)
+    } else {
+      // An earned total on its own does not tell us how many points were on offer.
+      const ceiling = scenario === 'perfect' || (scenario === 'trend' && upper)
+      total = ceiling ? limit : (earned ?? 0)
+    }
   } else {
     const items = group.items
     const maximaKnown = items.every(item => known(item.max))

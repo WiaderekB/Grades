@@ -80,3 +80,16 @@ test('backups preserve missing vs zero, validate ranges and merge disjoint keys'
   assert.throws(() => validate(make({bad:0}),catalog))
   assert.throws(() => validateScores(course('apro'),{'activity.points':5,'activity.played':3}))
 })
+
+test('partial activity pools preserve zero and do not invent a success rate', () => {
+  const c = course('mat1')
+  const pool = scores => {
+    const p = projection(c, c.routes[0], scores)
+    return [p.earned.parts.activity.count, p.low.parts.activity.total, p.high.parts.activity.total]
+  }
+  assert.deepEqual(pool({'activity.points': 2}), [1, 2, 4])
+  assert.deepEqual(pool({'activity.points': 0}), [1, 0, 4])
+  assert.deepEqual(pool({'activity.played': 3}), [0, 0, 4])
+  assert.deepEqual(pool({'activity.points': 0, 'activity.played': 3}), [1, 0, 0])
+  assert.deepEqual(pool({'activity.points': 1.5, 'activity.played': 3}), [1, 2, 2])
+})
