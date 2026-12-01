@@ -1,0 +1,17 @@
+services:
+  grades:
+    build: .
+    expose:
+      - "8080"
+    environment:
+      GRADES_USER: ${GRADES_USER:?Ustaw GRADES_USER}
+      GRADES_PASSWORD: ${GRADES_PASSWORD:?Ustaw GRADES_PASSWORD}
+      GRADES_ORIGIN: ${GRADES_ORIGIN:-https://grades.wiaderek.xyz}
+      GRADES_API_TOKEN: ${GRADES_API_TOKEN:-}
+    volumes:
+      - journal:/data
+
+volumes:
+  journal:
+    external: true
+    name: ${GRADES_VOLUME_NAME:?Podaj nazwę istniejącego wolumenu Grades}

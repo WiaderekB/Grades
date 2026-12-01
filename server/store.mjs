@@ -48,9 +48,9 @@ export function courseDetails(state, semester, id) {
   return {revision:state.revision, course, record, fields, forecasts}
 }
 export class Store {
-  constructor(path) {
+  constructor(path, options) {
     this.grading = parseYaml(readFileSync(join(root,'config/grading.yml'),'utf8'), 'semesters')
-    this.database = new JournalDatabase(path,seed)
+    this.database = new JournalDatabase(path,seed,options)
   }
   close() { this.database.db.close() }
   read() {

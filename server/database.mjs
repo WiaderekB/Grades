@@ -1,5 +1,5 @@
 import {DatabaseSync} from 'node:sqlite'
-import {readFileSync, mkdirSync} from 'node:fs'
+import {readFileSync, mkdirSync, statSync} from 'node:fs'
 import {dirname} from 'node:path'
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8')
@@ -32,23 +32,31 @@ function toRows({catalog,sources,journal}) {
 }
 
 export class JournalDatabase {
-  constructor(path, initialState) {
+  constructor(path, initialState, {requireExisting = false} = {}) {
+    const missing = () => Error('Brak istniejącej bazy Grades w ' + path + '. Sprawdź wolumen podłączony do katalogu danych.')
+    if (requireExisting && !statSync(path, {throwIfNoEntry:false})?.isFile()) throw missing()
     if (path !== ':memory:') mkdirSync(dirname(path),{recursive:true,mode:0o700})
     this.db = new DatabaseSync(path)
-    this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000')
-    this.transaction('IMMEDIATE', () => {
-      const version = this.db.prepare('PRAGMA user_version').get().user_version
-      if (version > 1) throw Error('Baza wymaga nowszej wersji Grades.')
-      this.db.exec(schema)
-      if (!this.db.prepare('SELECT revision FROM metadata WHERE id=1').get()) {
-        const previous = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='workspace'").get()
-        const legacy = previous && this.db.prepare('SELECT rev,data FROM workspace WHERE id=1').get()
-        this.apply(empty(), legacy ? JSON.parse(legacy.data) : initialState())
-        this.db.prepare('INSERT INTO metadata VALUES (1,?)').run(legacy?.rev ?? 1)
-        if (previous) this.db.exec('DROP TABLE workspace')
-      }
-      this.db.exec('PRAGMA user_version=1')
-    })
+    try {
+      this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000')
+      this.transaction('IMMEDIATE', () => {
+        const version = this.db.prepare('PRAGMA user_version').get().user_version
+        if (version > 1) throw Error('Baza wymaga nowszej wersji Grades.')
+        this.db.exec(schema)
+        if (!this.db.prepare('SELECT revision FROM metadata WHERE id=1').get()) {
+          const previous = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='workspace'").get()
+          const legacy = previous && this.db.prepare('SELECT rev,data FROM workspace WHERE id=1').get()
+          if (requireExisting && !legacy) throw missing()
+          this.apply(empty(), legacy ? JSON.parse(legacy.data) : initialState())
+          this.db.prepare('INSERT INTO metadata VALUES (1,?)').run(legacy?.rev ?? 1)
+          if (previous) this.db.exec('DROP TABLE workspace')
+        }
+        this.db.exec('PRAGMA user_version=1')
+      })
+    } catch (error) {
+      this.db.close()
+      throw error
+    }
   }
   transaction(mode,work) {
     this.db.exec('BEGIN '+mode)

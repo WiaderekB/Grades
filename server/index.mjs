@@ -1,11 +1,22 @@
 import {createServer} from 'node:http'
-import {resolve, join} from 'node:path'
+import {resolve, dirname} from 'node:path'
+import {mkdirSync, openSync, closeSync} from 'node:fs'
 import {Store} from './store.mjs'
 import {makeHandler} from './http.mjs'
 
+const databasePath = resolve(process.env.GRADES_DATA_DIR || 'data', 'grades.sqlite')
+if (process.argv.includes('--init-db')) {
+  mkdirSync(dirname(databasePath), {recursive:true})
+  // Exclusive creation also protects an existing volume if initialization is retried.
+  closeSync(openSync(databasePath, 'wx', 0o600))
+  new Store(databasePath).close()
+  console.log('Utworzono bazę Grades:', databasePath)
+  process.exit(0)
+}
+
 const port = Number(process.env.PORT || 8080)
 const origin = process.env.GRADES_ORIGIN || 'http://localhost:'+port
-const handle = makeHandler({store:new Store(join(process.env.GRADES_DATA_DIR || 'data','grades.sqlite')),
+const handle = makeHandler({store:new Store(databasePath, {requireExisting:process.argv.includes('--existing-db')}),
   dist:resolve('dist'), username:process.env.GRADES_USER,password:process.env.GRADES_PASSWORD,
   token:process.env.GRADES_API_TOKEN,origin})
 const server = createServer(async (req,res) => {

@@ -25,17 +25,55 @@ Losowy sekret można wygenerować poleceniem `openssl rand -hex 32`. Użyj róż
 
 ## Wdrożenie na Coolify
 
-1. Dodaj aplikację z repozytorium i wybierz **Dockerfile** oraz port wewnętrzny **8080**.
-2. Ustaw domenę HTTPS kierującą do tego portu. W zmiennych aplikacji ustaw `GRADES_ORIGIN=https://grades.wiaderek.xyz`, login, hasło i token.
-3. Zamontuj trwały wolumen pod **/data** i zapewnij użytkownikowi kontenera `node` prawo zapisu. Wolumen przechowuje wyniki, tablice oraz zmiany YAML.
-4. Uruchom wdrożenie. Endpoint zdrowia to `GET /health`. Wykonuj kopie bazy przez mechanizm backupu SQLite lub kopiuj wolumen przy zatrzymanym kontenerze.
-5. Przy aktualizacji poprzedniej statycznej PWA zamknij wszystkie jej karty i otwórz ją ponownie. Zaloguj się i wybierz **Dane → Importuj poprzedni dziennik z urządzenia** albo zaimportuj wcześniejszy plik JSON.
+### Istniejąca instalacja i odzyskanie danych
+
+Przed następnym wdrożeniem ustal, który wolumen zawiera ostatnie wyniki. Zachowaj stare kontenery i wolumeny do czasu weryfikacji. Jeśli któryś klient pokazuje wyniki, zapisz też JSON przez **Dane → Eksportuj wyniki**. Kopia SQLite obejmuje również przedmioty, YAML i semestry.
+
+1. Na serwerze Docker używanym przez Coolify uruchom `docker ps -a`. Dla obecnego i poprzedniego kontenera Grades sprawdź źródło katalogu danych. Wstaw nazwę lub ID w miejsce `KONTENER`.
+
+   ```sh
+   docker inspect KONTENER --format '{{range .Mounts}}{{println .Type .Name .Source "->" .Destination}}{{end}}'
+   ```
+
+2. Jeśli kontener został usunięty, poniższe polecenie wyszukuje pliki Grades także w odłączonych lokalnych wolumenach. Uruchom je na hoście Docker z uprawnieniami odczytu do katalogów wolumenów. Dla wcześniejszego bind mount sprawdź ścieżkę `Source` z poprzedniego kroku.
+
+   ```sh
+   docker volume ls -q | while IFS= read -r vol; do
+     dir=$(docker volume inspect --format '{{.Mountpoint}}' "$vol") || continue
+     if [ -f "$dir/grades.sqlite" ]; then
+       printf '%s  %s/grades.sqlite\n' "$vol" "$dir"
+     fi
+   done
+   ```
+
+3. Porównaj liczbę zapisanych pól według semestru i przedmiotu w znalezionych bazach. Użyj programu `sqlite3` na hoście. Poniższe polecenia odczytują bazę razem z zatwierdzonymi zmianami w WAL. Do kopii wybierz nową nazwę pliku.
+
+   ```sh
+   sqlite3 -readonly "/ścieżka/grades.sqlite" 'SELECT semester, course, COUNT(*) FROM scores GROUP BY semester, course;'
+   sqlite3 -readonly "/ścieżka/grades.sqlite" ".backup '/bezpieczny/katalog/grades-odzyskane.sqlite'"
+   ```
+
+   Jeśli starsza baza ma jedynie tabelę `workspace`, wykonaj jej kopię. Grades obsługuje migrację tego formatu. Jeżeli różne bazy mają rozłączne wpisy, zachowaj kopie obu przed scaleniem. Sam rozmiar pliku ani data modyfikacji nie wskazują kompletności wyników.
+
+4. **Przy dotychczasowym wdrożeniu Dockerfile** zachowaj ten sam zasób Coolify. W **Persistent Storage** zamontuj zweryfikowany wolumen lub jego katalog jako bind mount pod `/data`. Sprawdź rzeczywiste źródło montowania przez `docker inspect`. Użytkownik kontenera `node` potrzebuje zapisu w tym katalogu. Nowy obraz podczas zwykłego startu wymaga istniejącej bazy Grades. Przy braku bazy zatrzyma start przed udostępnieniem dziennika.
+
+### Wdrożenie przez Docker Compose
+
+Plik `compose.yaml` montuje wskazany zewnętrzny wolumen pod `/data`. Wybierz **Docker Compose** i plik `/compose.yaml`. Ustaw `GRADES_VOLUME_NAME` na dokładną nazwę zweryfikowanego wolumenu z danymi, także jeśli jest to długi identyfikator nadany wcześniej przez Docker. Wskaż ten sam serwer Docker, domenę HTTPS i port wewnętrzny 8080. Ustaw login, hasło, opcjonalny token oraz `GRADES_ORIGIN=https://grades.wiaderek.xyz`. Endpoint zdrowia to `GET /health`.
+
+**Tylko dla pierwszej, celowo pustej instalacji** utwórz wolumen i jednorazowo zainicjuj bazę. Poniższe polecenia uruchom na docelowym hoście z repozytorium i uzupełnionym środowiskiem Compose. Zachowaj tę samą wartość `GRADES_VOLUME_NAME` w Coolify. Inicjalizacja odmówi zastąpienia istniejącego pliku.
+
+```sh
+export GRADES_VOLUME_NAME=grades-journal
+docker volume create "$GRADES_VOLUME_NAME"
+docker compose run --rm --build grades node server/index.mjs --init-db
+```
 
 ## Baza danych
 
 Plik bazy to `data/grades.sqlite` lokalnie i `/data/grades.sqlite` w kontenerze. Pełny schemat znajduje się w [server/schema.sql](server/schema.sql). Tabela `semesters` przechowuje tablice, `courses` zachowuje oryginalny YAML, a `semester_courses` przypisuje przedmioty do semestrów. Każdy zapisany wynik zajmuje oddzielny wiersz w `scores` pod kluczem semestr–przedmiot–pole. Zero jest wartością punktową, a wyczyszczenie pola usuwa wiersz. Zmiana wyników i zwiększenie wersji odbywają się w jednej transakcji.
 
-Przy pierwszym wdrożeniu nowy wolumen otrzymuje konfiguracje semestrów i przedmiotów. Aby przenieść całą lokalną bazę razem z własnymi zmianami YAML, skopiuj jej spójną kopię zapasową do pustego wolumenu przed uruchomieniem kontenera. Do przeniesienia samych wyników służy import JSON w zakładce **Dane**.
+Jednorazowa inicjalizacja tworzy tablice i przedmioty z YAML. Aby przenieść całą lokalną bazę razem z własnymi zmianami YAML, skopiuj jej spójną kopię zapasową do pustego wolumenu przed uruchomieniem kontenera. Do przeniesienia samych wyników służy import JSON w zakładce **Dane**.
 
 ## Korzystanie z dziennika
 
