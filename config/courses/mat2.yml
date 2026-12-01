@@ -1,0 +1,44 @@
+code: MAT2
+name: Matematyka 2
+subtitle: Analiza
+sources: [LeON, USOS]
+icon: curve
+notes:
+  - W obu ścieżkach wpisz tę samą pracę pisemną w skali 0–26 i laboratorium kontrolne w skali 0–48. Przy egzaminie są przeliczane odpowiednio na 8 i 16 pkt.
+  - Podejście do egzaminu zamyka ścieżkę zwolnienia. Wpisz ostatni wynik egzaminu.
+groups:
+  - id: written
+    name: Praca kontrolna
+    items: [[K, Praca pisemna, 26]]
+  - id: control
+    name: Laboratorium kontrolne
+    items: [[L, Laboratorium kontrolne, 48]]
+  - id: active
+    name: Aktywność na ćwiczeniach
+    pool: 4
+  - id: lab
+    name: Praca na laboratoriach
+    pool: 7
+  - id: homework
+    name: Prace domowe
+    items: [[H, Zeszyt.online (%), 100]]
+    bands: [[0, 0], [51, 1], [61, 2], [71, 3], [81, 4], [91, 5]]
+  - id: project
+    name: Projekt
+    items: [[P, Projekt, 10]]
+  - id: exam
+    name: Egzamin
+    items: [[E, Ostatni egzamin, 50]]
+counters: [[abs, Nieusprawiedliwione nieobecności, 2]]
+routes:
+  - id: exam
+    name: Z egzaminem
+    groups: [written, control, active, lab, homework, project, exam]
+    weights: {written: 8, control: 16}
+    gates: [{group: exam, min: 26}]
+  - id: exempt
+    name: Krótka ścieżka
+    groups: [written, control, active, lab, homework, project]
+    gates: [{group: written, min: 18}, {group: control, min: 34}]
+    unavailableAfter: E
+scale: [[51, 3], [61, 3.5], [71, 4], [81, 4.5], [91, 5]]

@@ -1,0 +1,28 @@
+code: WCYB
+name: Wprowadzenie do cyberbezpieczeństwa
+sources: [LeON, USOS]
+icon: lock
+notes:
+  - Wymagane 50% z każdego kolokwium, laboratorium i etapu projektu. Poprawa kolokwium zastępuje wcześniejszy wynik.
+  - Esej ma w LeON 6 pkt. Pozostałe 14 pkt projektu ujęto łącznie do czasu publikacji podziału. Potwierdź zaliczenie każdego pozostałego etapu.
+groups:
+  - id: tests
+    name: Kolokwia
+    series: {prefix: K, label: Kolokwium, count: 2, max: 20}
+  - id: labs
+    name: Laboratoria
+    series: {prefix: L, label: Laboratorium, count: 5, max: 8}
+  - id: project
+    name: Projekt
+    items: [[essay, Projekt 1 · esej, 6], [rest, Pozostałe etapy, 14]]
+  - id: bonus
+    name: Punkty dodatkowe
+    bonus: true
+    items: [[B, Przyznany bonus]]
+counters: [[failed, Pozostałe etapy projektu poniżej 50%, 0]]
+routes:
+  - id: semester
+    name: Zaliczenie semestralne
+    groups: [tests, labs, project, bonus]
+    gates: [{each: tests, fraction: 0.5}, {each: labs, fraction: 0.5}, {each: project, fraction: 0.5}]
+scale: [[50, 3], [60, 3.5], [70, 4], [80, 4.5], [90, 5]]

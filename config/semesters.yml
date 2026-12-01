@@ -1,0 +1,4 @@
+- id: 2026Z
+  name: Semestr zimowy
+  year: 2026/2027
+  courses: [apro, mat1, mat2, potec, spin, wcyb, papin]

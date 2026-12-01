@@ -1,0 +1,35 @@
+code: PAPIN
+name: Pozatechniczne aspekty pracy inżyniera
+sources: [USOS]
+icon: people
+notes:
+  - Dostępne są tylko wyniki cząstkowe z USOS. Po otrzymaniu regulaminu uzupełnij maksima i skalę ocen w pliku PAPIN.
+groups:
+  - id: classes
+    name: Zajęcia i zadania
+    items:
+      - [Z1, Zajęcia 1]
+      - [Z2a, Zajęcia 2 · zadanie 1]
+      - [Z2b, Zajęcia 2 · zadanie 2]
+      - [Z2c, Zajęcia 2 · praca domowa (bonus)]
+      - [Z3a, Zajęcia 3 · zadanie 1]
+      - [Z3b, Zajęcia 3 · praca domowa]
+      - [Z4a, Zajęcia 4 · zadanie 1]
+      - [Z4b, Zajęcia 4 · zadanie 2]
+      - [Z5a, Zajęcia 5 · zadanie 1]
+      - [Z5b, Zajęcia 5 · zadanie 2]
+      - [Z6, Zadanie 6]
+      - [Z7, Zajęcia 7]
+      - [Z8, Zajęcia 8]
+      - [Z9, Zajęcia 9]
+      - [Z10a, Zajęcia 10 · zadanie 1]
+      - [Z10b, Zajęcia 10 · zadanie 2]
+      - [Z11a, Zajęcia 11–12 · prezentacja]
+      - [Z11b, Zajęcia 11–12 · ankiety]
+      - [Z13, Zajęcia 13]
+      - [Z14, Zadanie 14]
+      - [Z15, Zajęcia 15]
+  - id: activity
+    name: Aktywność
+    items: [[A, Aktywność]]
+routes: [{id: semester, name: Zaliczenie semestralne, groups: [classes, activity]}]

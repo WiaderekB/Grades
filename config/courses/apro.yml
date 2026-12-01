@@ -1,0 +1,35 @@
+code: APRO1
+name: Algorytmy i programowanie 1
+sources: [LeON]
+icon: brackets
+notes:
+  - Każde ćwiczenie zespołowe daje iloczyn wyniku zadania i wejściówki. Wpisz wynik swojej grupy.
+  - W aktywności wpisuj punkty z kolumny „Ocena”. Zestawienia kategorii w LeON mogą mieć inne wagi.
+  - Wynik poprawy kolokwium lub zadania indywidualnego zastępuje wcześniejszy.
+groups:
+  - id: tests
+    name: Kolokwia
+    series: {prefix: K, label: Kolokwium, count: 2, max: 20}
+  - id: labs
+    name: Ćwiczenia zespołowe
+    series: {prefix: L, label: Laboratorium, count: 10, max: 1, factors: [Zadanie, Wejściówka]}
+  - id: individual
+    name: Zadania indywidualne
+    items: [[I1, Ind. 1, 5], [I2, Ind. 2, 10]]
+  - id: repo
+    name: Repozytorium
+    items: [[git, Kompletność repozytorium, 1]]
+  - id: activity
+    name: Aktywność wykładowa
+    pool: 10
+    note: Wpisz osobno sumę zdobytych punktów i pulę rozegranych aktywności. Docelowy limit wynosi 10 pkt.
+  - id: project
+    name: Projekt zespołowy
+    items: [[project, Projekt, 24]]
+counters: [[abs, Nieusprawiedliwione nieobecności, 1], [missed, Zadania indywidualne opuszczone bez odrobienia, 0]]
+routes:
+  - id: semester
+    name: Zaliczenie semestralne
+    groups: [tests, labs, individual, repo, activity, project]
+    gates: [{group: individual, min: 8}]
+scale: [[50, 3], [60, 3.5], [70, 4], [80, 4.5], [90, 5]]

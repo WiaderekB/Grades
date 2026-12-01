@@ -1,0 +1,41 @@
+code: MAT1
+name: Matematyka 1
+subtitle: Wstęp do matematyki
+sources: [USOS, LeON]
+icon: sets
+notes:
+  - Zwolnienie wymaga 16/20 z kolokwiów i 32/40 w semestrze. Przystąpienie do egzaminu oznacza rezygnację ze zwolnienia. Liczy się ostatni napisany egzamin.
+  - Przyjęto 4 pkt za aktywność według podziału 24 pkt na ćwiczenia. W tym samym regulaminie pojawia się też zakres 0–8.
+  - Sześć małych projektów daje łącznie do 10 pkt. LeON podaje maksima dla pierwszych czterech. Pozostałe limity można dopisać po publikacji.
+groups:
+  - id: tests
+    name: Kolokwia
+    series: {prefix: K, label: Kolokwium, count: 2, max: 10}
+  - id: activity
+    name: Aktywność
+    pool: 4
+    zeroWhen: {counter: abs, above: 2}
+  - id: small
+    name: Małe projekty
+    cap: 10
+    items: [[P1, Mały projekt 1, 3], [P2, Mały projekt 2, 2], [P3, Mały projekt 3, 2], [P4, Mały projekt 4, 2], [P5, Mały projekt 5], [P6, Mały projekt 6]]
+  - id: project
+    name: Duży projekt
+    items: [[P, Duży projekt, 6]]
+  - id: exam
+    name: Egzamin
+    items: [[E, Ostatni egzamin, 60]]
+counters: [[abs, Nieusprawiedliwione nieobecności na ćwiczeniach]]
+routes:
+  - id: exam
+    name: Z egzaminem
+    groups: [tests, activity, small, project, exam]
+    gates: [{group: exam, above: 30}]
+  - id: exempt
+    name: Zwolnienie
+    groups: [tests, activity, small, project]
+    gates: [{group: tests, min: 16}, {min: 32}]
+    fixedGrade: 4
+    unavailableAfter: E
+scale: [[50, 3], [60, 3.5], [70, 4], [80, 4.5], [90, 5]]
+strictScale: true

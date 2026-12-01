@@ -1,0 +1,24 @@
+code: SPIN
+name: Szybkie prototypowanie inżynierskie
+sources: [USOS]
+icon: cube
+notes:
+  - Do zaliczenia potrzeba 50 pkt bez bonusu. Po spełnieniu tego warunku do oceny dolicza się maksymalnie 10 pkt za dodatkową aktywność.
+  - Dokumentacja ma w regulaminie 30 pkt, a w USOS 40. Wpisz wynik uzgodniony w skali 0–30.
+groups:
+  - id: labs
+    name: Laboratoria
+    series: {prefix: Z, label: Zajęcia, count: 6, max: 5}
+  - id: presentations
+    name: Prezentacje
+    items: [[P1, Projekt wstępny, 20], [P2, Projekt semestralny, 20]]
+  - id: docs
+    name: Dokumentacja
+    items: [[D, Dokumentacja projektu, 30]]
+  - id: bonus
+    name: Punkty dodatkowe
+    bonus: true
+    items: [[B, Aktywność dodatkowa, 10]]
+counters: [[abs, Nieusprawiedliwione nieobecności, 0], [excused, Usprawiedliwione nieobecności, 2]]
+routes: [{id: semester, name: Zaliczenie semestralne, groups: [labs, presentations, docs, bonus], gates: [{groups: [labs, presentations, docs], min: 50}]}]
+scale: [[50, 3], [60, 3.5], [70, 4], [80, 4.5], [90, 5]]
