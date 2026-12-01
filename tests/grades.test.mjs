@@ -94,3 +94,58 @@ test('partial activity pools preserve zero and do not invent a success rate', ()
   assert.deepEqual(pool({'activity.points': 0, 'activity.played': 3}), [1, 0, 0])
   assert.deepEqual(pool({'activity.points': 1.5, 'activity.played': 3}), [1, 2, 2])
 })
+
+test('semester input scales preserve both MAT2 weights and exemption gates', () => {
+  const scores = {K:36,'max:K':52,L:34}
+  validateScores(course('mat2'),scores)
+  assert.deepEqual(grade('mat2',scores),grade('mat2',{K:18,L:34}))
+  assert.deepEqual(grade('mat2',scores,1),grade('mat2',{K:18,L:34},1))
+  assert.equal(grade('mat2',{'max:E':70},1).unavailable,undefined)
+  assert.throws(() => validateScores(course('mat2'),{K:12,'max:K':11}))
+  assert.throws(() => validateScores(course('mat2'),{'max:H':20}))
+  assert.throws(() => validateScores(course('mat2'),{'max:K':0}))
+  const lab = {'L1.f0':12,'max:L1.f0':15,'L1.f1':5,'max:L1.f1':10}
+  validateScores(course('apro'),lab)
+  assert.equal(grade('apro',lab).parts.labs.total,.4)
+  assert.equal(grade('apro',{K1:10,K2:16.13,I2:8,project:15.87}).grade,3)
+})
+
+test('unknown POTEC and PAPIN maxima distinguish planned work from lost points', () => {
+  const c = course('potec'), route = c.routes[0]
+  const s = {'max:L1':15,'max:L2':10}
+  assert.equal(projection(c,route,s).earned.parts.practical.count,0)
+  assert.equal(projection(c,route,s).perfect.total,100)
+  const withScore = projection(c,route,{...s,L1:12})
+  assert.equal(withScore.perfect.total,97)
+  assert.equal(withScore.low.parts.practical.total,20)
+  assert.equal(projection(c,route,{...s,L1:12,'max:L1':20}).perfect.total,92)
+  assert.equal(grade('papin',{Z1:12,'max:Z1':15},0,'perfect').total,97)
+})
+
+test('current pace uses category history, then the assessed average for missing categories', () => {
+  const c = course('potec'), route = c.routes[0]
+  const estimate = scores => projection(c,route,scores).pace
+  assert.equal(estimate({'max:L1':15,L2:3,B1:5}),null)
+  assert.equal(estimate({K1:15}).total,75)
+  assert.equal(estimate({K1:15}).grade,4)
+  assert.equal(estimate({K1:0}).total,0)
+  const pace = estimate({K1:15,'max:L1':10,L1:5,B1:2})
+  assert.equal(pace.parts.tests.total,30)
+  assert.equal(pace.parts.practical.total,30)
+  assert.equal(pace.parts.bonus.total,2)
+  assert.equal(pace.total,62)
+  assert.equal(pace.samples,2)
+  assert.equal(estimate({K1:30,'max:K1':40}).total,75)
+})
+
+test('pace respects unknown denominators, route gates and shared caps', () => {
+  const c = course('papin')
+  assert.equal(projection(c,c.routes[0],{Z1:3}).pace,null)
+  assert.equal(projection(c,c.routes[0],{Z1:3,'max:Z1':4}).pace.total,75)
+  const mat = course('mat2')
+  assert.equal(projection(mat,mat.routes[1],{K:17,L:48}).pace.grade,2)
+  assert.equal(projection(mat,mat.routes[1],{E:0}).perfect.unavailable,true)
+  const apro = course('apro')
+  assert.equal(projection(apro,apro.routes[0],{'activity.points':6}).pace,null)
+  assert.equal(projection(apro,apro.routes[0],{'activity.points':6,'activity.played':8}).pace.total,75)
+})

@@ -36,7 +36,7 @@ test('authenticated Grades workspace from login through administration, REST and
   assert.equal(currentSemester(first.catalog.semesters,'2027-02-22').id,'2026L')
   assert.deepEqual(first.catalog.semesters[1].courses,[])
   const data=await api('/api/semesters/Y','PUT',{name:'Rok 2',year:'2027/2028',start:'2027-10-01',end:'2028-02-20',revision:first.revision})
-  const template=first.sources.mat1, spec={revision:data.revision,semesters:['Y'],yaml:template}
+  const template=first.sources.mat1, spec={revision:data.revision,semesters:['Y','2026L'],yaml:template}
   assert.equal((await request('/api/courses/abc','PUT',{...spec,yaml:'groups: [oops'},{cookie})).status,400)
   const created=await api('/api/courses/abc','PUT',spec)
   const changed=await api('/api/courses/abc','PUT',{...spec,revision:created.revision,yaml:template.replace('name: Matematyka 1','name: Algebra')})
@@ -53,11 +53,15 @@ test('authenticated Grades workspace from login through administration, REST and
   const courseArgs={semester:'Y',course:'abc'}
   const read=JSON.parse((await tool('get_course',courseArgs)).content[0].text)
   assert.equal(read.forecasts.length,2)
-  const update=JSON.parse((await tool('update_scores',{...courseArgs,revision:read.revision,scores:{K2:null,E:0}})).content[0].text)
-  assert.deepEqual(update.record.scores,{K1:8,E:0})
+  const update=JSON.parse((await tool('update_scores',{...courseArgs,revision:read.revision,scores:{K2:null,E:0,'max:K1':15,'max:K2':15}})).content[0].text)
+  assert.deepEqual(update.record.scores,{K1:8,E:0,'max:K1':15,'max:K2':15})
   assert.equal(update.forecasts[1].perfect.unavailable,true)
   const disk=new Store(path)
-  assert.equal(disk.read().journal.records['Y/abc'].scores.K1,8)
+  assert.deepEqual(disk.read().journal.records['Y/abc'].scores,update.record.scores)
+  assert.equal(update.fields.find(f => f.key === 'K1').percentBase,15)
+  const nextBoard=JSON.parse((await tool('get_course',{semester:'2026L',course:'abc'})).content[0].text)
+  assert.equal(nextBoard.fields.find(f => f.key === 'K1').percentBase,10)
+  assert.deepEqual(nextBoard.record.scores,{})
   disk.close()
   const removed=await api('/api/courses/abc','DELETE',{revision:update.revision,confirm:'abc'})
   assert.equal(removed.catalog.courses.abc,undefined)

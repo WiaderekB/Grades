@@ -41,11 +41,13 @@ Przy pierwszym wdrożeniu nowy wolumen otrzymuje konfiguracje semestrów i przed
 
 Na wejściu aplikacja otwiera tablicę bieżącą według daty w Warszawie. Odnośnik z identyfikatorem semestru, np. `/#2026L`, otwiera wskazaną tablicę. Jeżeli w danym dniu nie ma semestru, aplikacja wybiera ostatni zakończony lub najbliższy przyszły. Początkowy zestaw obejmuje zimę i lato 2026/27. Lato zaczyna się 22 lutego i czeka na dodanie przedmiotów. [Harmonogram PW](https://pw.edu.pl/studia/harmonogram-roku-akademickiego)
 
-W widoku przedmiotu wpisz punkty lub wartość z symbolem procentu. Przykładowo **14,17** i **70,85%** oznaczają ten sam wynik kolokwium za 20 pkt. W przypadku pozycji bez znanego maksimum wpisz punkty. Zero oznacza ocenioną pracę, a puste pole oczekuje na wynik. Prognoza przelicza się podczas pisania. Przycisk **Zapisz wyniki** utrwala zmiany.
+W widoku przedmiotu wpisz punkty lub wartość z symbolem procentu. Przykładowo **14,17** i **70,85%** oznaczają ten sam wynik kolokwium za 20 pkt. Przy zadaniu punktowym możesz wkleić **12/15** lub wpisać maksimum w prawym polu. Samo maksimum pozwala zaplanować zadanie przed oceną. Wyczyszczenie prawego pola przywraca ustawienie YAML. Własne maksimum dotyczy tej pozycji w wybranym semestrze. Jeśli YAML określa wagę zadania, aplikacja przelicza ułamek na tę wagę dla każdej ścieżki. Zero oznacza ocenioną pracę, a puste pole oczekuje na wynik. Prognoza przelicza się podczas pisania. Przycisk **Zapisz wyniki** utrwala zmiany.
 
 Wszystkie oceny korzystają z tej samej tabeli w `config/grading.yml`. Wyniki końcowe są przeliczane na **0–100 pkt**, włącznie z bonusem. Domyślne progi dla ocen od 3,0 do 5,0 to 50, 60, 70, 80 i 90 pkt. Warunki dotyczące obecności, minimów poszczególnych prac i zwolnienia z egzaminu obowiązują osobno. Karta i szczegóły pokazują ścieżki jednocześnie. Przy zwolnieniu MAT1 punkty z 40 przeliczane są na 100, a spełnienie warunków daje stałą ocenę 4,0.
 
-**Obecne tempo** uzupełnia przyszłe wyniki procentem uzyskanym dotąd w danej części. Brak danych lub nieznane maksima mogą dać przedział. **Od teraz 100%** zachowuje dotychczasowe wyniki i zakłada komplet pozostałych punktów o znanej puli. Na PAPIN znana jest łączna skala, lecz brakuje maksimów zadań, więc 100 pozostaje górnym oszacowaniem do czasu uzupełnienia konfiguracji.
+**Obecne tempo** pokazuje jedną orientacyjną ocenę. Każda część korzysta z własnej historii. Dla części bez wyników aplikacja stosuje odsetek punktów zdobytych z ocenionych prac tej ścieżki, z uwzględnieniem wag. Pierwsza prognoza wymaga wyniku ze znanym maksimum. Samo maksimum i nieprzyznane bonusy nie tworzą historii. **Od teraz 100%** zachowuje dotychczasowe wyniki i zakłada komplet pozostałych punktów o znanej puli. Na PAPIN znana jest łączna skala, lecz brakuje maksimów zadań, więc 100 pozostaje górnym oszacowaniem do czasu uzupełnienia konfiguracji.
+
+PWA sprawdza aktualizacje przy otwarciu, po powrocie do aplikacji, po odzyskaniu połączenia i co godzinę podczas pracy. Możesz też wybrać **Dane → Sprawdź aktualizacje**. Po pobraniu wersji przycisk **Zaktualizuj** przeładowuje bieżącą kartę. W pozostałych kartach możesz dokończyć edycję i zastosować aktualizację osobno. Przy pierwszym przejściu z wersji bez tego mechanizmu zamknij wszystkie karty Grades oraz okno zainstalowanej PWA i otwórz aplikację ponownie.
 
 Sesja trwa 12 godzin. Otwarta, zalogowana karta może pracować offline w czasie ważności sesji. Zapisane offline zmiany są przechowywane na urządzeniu do czasu przesłania. Przy konflikcie wybierz **Dane → Połącz zmiany offline**. Możesz także wyeksportować oczekujące wyniki i wczytać wersję serwera. Zarządzanie konfiguracją, logowanie i wylogowanie wymagają połączenia. Restart serwera zamyka jego sesje.
 
@@ -99,7 +101,7 @@ Klient AI przekazuje `Authorization: Bearer <GRADES_API_TOKEN>`. Ten token upraw
 | `DELETE /api/courses/:id` | Usunięcie z polami revision i confirm równym ID. |
 | `PUT /api/journal` | Zastąpienie dziennika zweryfikowaną kopią z polami journal i revision. |
 
-MCP jest dostępne przez Streamable HTTP pod **/mcp**. Klient obsługujący nagłówek Bearer może wywołać `list_boards`, `get_course` oraz `update_scores`. Najpierw pobierz przedmiot, a następnie użyj zwróconych kluczy pól oraz revision do zapisu.
+MCP jest dostępne przez Streamable HTTP pod **/mcp**. Klient obsługujący nagłówek Bearer może wywołać `list_boards`, `get_course` oraz `update_scores`. Najpierw pobierz przedmiot, a następnie użyj zwróconych kluczy pól oraz revision do zapisu. Dla zadań punktowych pole `maximumKey` wskazuje klucz maksimum w mapie `scores`. Na przykład `{"K1":12,"max:K1":15}` zapisuje wynik i maksimum w tej samej transakcji. Wartość `null` pod kluczem maksimum przywraca skalę YAML.
 
 Przykład konfiguracji klienta Codex, po udostępnieniu aplikacji pod docelową domeną:
 

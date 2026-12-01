@@ -42,7 +42,7 @@ export function courseDetails(state, semester, id) {
   need(board?.courses.includes(id), 'Brak przedmiotu na tej tablicy.', 404)
   const course = state.catalog.courses[id]
   const record = state.journal.records[recordId(semester,id)] ?? {scores:{},route:course.routes[0].id}
-  const fields = course.groups.flatMap(fieldsFor)
+  const fields = course.groups.flatMap(group => fieldsFor(group, record.scores))
   for (const [k,label] of course.counters ?? []) fields.push({key:counterKey(k),label,integer:true})
   const forecasts = course.routes.map(r => ({id:r.id,name:r.name,...projection(course,r,record.scores)}))
   return {revision:state.revision, course, record, fields, forecasts}

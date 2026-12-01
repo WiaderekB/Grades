@@ -10,6 +10,10 @@
   <script type="module" src="/app.mjs"></script>
 </head>
 <body>
+  <aside id="update-banner" hidden aria-label="Aktualizacja PWA">
+    <span role="status">Nowa wersja Grades jest gotowa.</span>
+    <button id="update-apply" class="button">Zaktualizuj</button>
+  </aside>
   <section id="login" class="login-panel">
     <img src="/assets/brand.svg" alt="" width="44" height="44"><h1>Grades.</h1>
     <form id="login-form"><h2>Zaloguj się do dziennika</h2>
@@ -44,7 +48,7 @@
     <button id="export" class="button primary">Eksportuj wyniki ↓</button>
     <label class="file-label button">Importuj wyniki ↑<input id="import" type="file" accept=".json,application/json"></label>
     <p class="hint">Import uzupełni brakujące pola. Przy konflikcie wybierzesz, które wyniki zachować.</p>
-    <button id="legacy" class="button" hidden>Importuj poprzedni dziennik z urządzenia</button><button id="sync" class="button" hidden>Połącz zmiany offline</button><button id="server-copy" class="button" hidden>Wczytaj wersję serwera</button><div id="import-review"></div><p id="data-status" role="status"></p><button id="logout" class="button">Wyloguj się</button></div>
+    <button id="legacy" class="button" hidden>Importuj poprzedni dziennik z urządzenia</button><button id="sync" class="button" hidden>Połącz zmiany offline</button><button id="server-copy" class="button" hidden>Wczytaj wersję serwera</button><div id="import-review"></div><p id="data-status" role="status"></p><button id="update-check" class="button">Sprawdź aktualizacje</button><p id="update-status" role="status"></p><button id="logout" class="button">Wyloguj się</button></div>
   </dialog>
   <div id="toast" role="status"></div>
   <noscript>Włącz JavaScript, aby korzystać z dziennika.</noscript>

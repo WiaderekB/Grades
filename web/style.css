@@ -840,3 +840,12 @@ body:has(dialog[open]) {
 }
 
 .outlook tbody th small {display:block;margin-top:3px;font:10px var(--mono);color:var(--muted)}
+.score-box .maximum-input {width:58px}
+.maximum-input::placeholder {color:var(--muted);opacity:1}
+.route-points {font:12px var(--mono);color:var(--muted)}
+.route-points:empty {display:none}
+.field-rate {display:block;color:var(--muted);font:12px var(--mono)}
+
+#update-banner {display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 14px;background:var(--ink);color:white;font-size:14px}
+#update-banner .button {background:white;color:var(--ink)}
+.outlook td small,.outlook .no-pace {display:block;font:11px var(--mono);letter-spacing:0}

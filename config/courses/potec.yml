@@ -4,7 +4,7 @@ sources: [USOS]
 icon: chip
 notes:
   - Regulamin przyznaje 40 pkt za kolokwia i 60 za laboratoria z projektami. USOS pokazuje techniczne maksima 30, 40 i 920. Wpisuj punkty w skali regulaminowej.
-  - Brak rozpiski maksimów poszczególnych laboratoriów i projektów. Prognoza tempa pokazuje przedział, dopóki brakuje tych danych.
+  - Brak rozpiski maksimów poszczególnych laboratoriów i projektów. Podaj maksimum przy wyniku, aby uwzględnić tempo z tej części.
   - Od 45 pkt możliwe kolokwium ustne za zgodą prowadzącego.
 groups:
   - id: tests

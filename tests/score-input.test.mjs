@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {displayScore, parseScore} from '../web/score-input.mjs'
+import {displayScore, parseScore, parseScoreEntry} from '../web/score-input.mjs'
 import {fieldsFor} from '../web/engine.mjs'
 
 const [testField] = fieldsFor({items:[{id:'K1', label:'Kolokwium', max:20}]})
@@ -31,4 +31,15 @@ test('raw homework percentages and APRO factors keep their own scales', () => {
   assert.equal(parseScore('91%', homework), 91)
   assert.equal(parseScore('66,67%', factor), 0.6667)
   assert.equal(displayScore(0.6667, factor, 'percent'), '66,67')
+})
+
+test('point rows accept an editable maximum, a pasted pair and percent against that maximum', () => {
+  const field = {maximumKey:'max:K',defaultMaximum:20}
+  assert.deepEqual(parseScoreEntry('12 / 15',field,''),{points:12,override:15})
+  assert.deepEqual(parseScoreEntry('12,5 / 25',field,''),{points:12.5,override:25})
+  assert.deepEqual(parseScoreEntry('80%',field,'15'),{points:12,override:15})
+  assert.deepEqual(parseScoreEntry('',field,'15'),{points:undefined,override:15})
+  assert.deepEqual(parseScoreEntry('12',field,''),{points:12,override:undefined})
+  assert.deepEqual(parseScoreEntry('0/20',field,'15'),{points:0,override:undefined})
+  for (const raw of ['12/0','20/15','1/2/3','12/','/15']) assert.throws(()=>parseScoreEntry(raw,field,''))
 })

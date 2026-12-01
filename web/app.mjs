@@ -1,4 +1,5 @@
-import {projection} from './engine.mjs'
+import {setupUpdates} from './updates.mjs'
+import {projection, reportedGroup} from './engine.mjs'
 import {recordId, mergeBackup, validate, rebaseJournal} from './storage.mjs'
 import {api, cached, remember, lock, pending, queue, clearQueue} from './client.mjs'
 import {currentSemester} from './semesters.mjs'
@@ -60,7 +61,7 @@ function render() {
     const routes=forecasts(c,scores,projection)
     const parts=Object.assign({},...routes.slice().reverse().map(x=>x.result.earned.parts))
     const rows=c.groups.filter(g=>parts[g.id]).map(g=>{
-      const part=parts[g.id]
+      const part=reportedGroup(g,scores,parts[g.id])
       return '<div class="card-row"><span>'+escape(g.name)+'</span><span class="row-score">'+(part.count || part.total?number(part.total):'—')+
         '<span class="denom">'+(part.limit!=null?' / '+number(part.limit):' pkt')+'</span></span></div>'
     }).join('')
@@ -190,4 +191,4 @@ addEventListener('offline',()=>{online=false;if(state)render()})
 addEventListener('focus',()=>{if(state && !document.querySelector('dialog[open]')) refresh().then(()=>syncQueue()).catch(e=>notify(e.message))})
 addEventListener('storage',e=>{if(state && e.key?.startsWith('grades.offline.')) render()})
 refresh(true).then(()=>syncQueue()).catch(e=>{$('#login-status').textContent=e.message})
-if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>notify('Tryb offline niedostępny.'))
+setupUpdates()

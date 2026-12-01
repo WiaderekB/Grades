@@ -27,3 +27,25 @@ export function parseScore(text, field, unit = 'points') {
   if (field.integer && !Number.isInteger(points)) throw Error('Wpisz liczbę całkowitą.')
   return points
 }
+
+export function parseMaximum(text, field) {
+  const raw = text.trim()
+  if (!raw) return undefined
+  if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw)) throw Error('Podaj dodatnią liczbę punktów.')
+  const value = Number(raw.replace(',', '.'))
+  if (!Number.isFinite(value) || value <= 0) throw Error('Maksimum musi być większe od zera.')
+  if (field.maximumLimit != null && value > field.maximumLimit) throw Error('Maksimum przekracza pulę grupy.')
+  return value
+}
+
+export function parseScoreEntry(text, field, maximumText) {
+  const parts = text.split('/')
+  if (parts.length > 2 || (parts.length === 2 && (!field.maximumKey || parts.some(p => !p.trim())))) {
+    throw Error('Wpisz wynik i maksimum, np. 12/15.')
+  }
+  if (!field.maximumKey) return {points: parseScore(text, field)}
+  const override = parseMaximum(parts[1] ?? maximumText, field)
+  const maximum = override ?? field.defaultMaximum
+  const points = parseScore(parts[0], {...field, percentBase: maximum, max: maximum ?? field.maximumLimit})
+  return {points, override: override === field.defaultMaximum ? undefined : override}
+}
