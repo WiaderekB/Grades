@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f8f5">
+  <meta name="description" content="Dziennik punktów i prognozy ocen według zasad Twoich przedmiotów.">
+  <title>Grades · Tablica semestru</title>
+  <link rel="icon" href="/assets/brand.svg"><link rel="apple-touch-icon" href="/assets/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header class="top"><div class="top-inner">
+    <a class="brand" href="/" aria-label="Grades — tablica"><img src="/assets/brand.svg" alt="">Grades<span>.</span></a>
+    <div class="toolbar"><span class="local"><i></i><span id="network">Zapis lokalny</span></span><button id="data-btn" class="button"><span aria-hidden="true">⇅</span> Dane</button></div>
+  </div></header>
+  <main>
+    <section class="hero">
+      <div><div class="overline"><span class="tag">TABLICA</span><span id="year"></span></div>
+      <h1 id="semester-title">Semestr</h1>
+      <label class="picker"><span class="picker-icon" aria-hidden="true">▦</span><select id="semester" aria-label="Wybierz semestr"></select><span aria-hidden="true">⌄</span></label></div>
+      <img class="notebook" src="/assets/notebook.svg" alt="">
+    </section>
+    <section aria-labelledby="subjects"><div class="section-bar">
+      <h2 id="subjects">Przedmioty <span id="count"></span></h2>
+      <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="Szukaj przedmiotu" placeholder="Szukaj przedmiotu"></label>
+    </div><div id="cards" class="cards" aria-live="polite">Wczytywanie tablicy…</div></section>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title"></dialog>
+  <dialog class="data-dialog" id="data" aria-labelledby="data-title">
+    <div class="dialog-head"><h2 id="data-title">Twoje dane</h2><button class="close" aria-label="Zamknij">×</button></div>
+    <div class="dialog-body"><p>Punkty są zapisane w tej przeglądarce. Przenieś je na inne urządzenie za pomocą kopii JSON.</p>
+    <button id="export" class="button primary">Eksportuj wyniki ↓</button>
+    <label class="file-label button">Importuj wyniki ↑<input id="import" type="file" accept=".json,application/json"></label>
+    <p class="hint">Import uzupełni brakujące pola. Przy konflikcie wybierzesz, które wyniki zachować.</p>
+    <div id="import-review"></div><p id="data-status" role="status"></p></div>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <noscript>Włącz JavaScript, aby korzystać z dziennika.</noscript>
+</body></html>
