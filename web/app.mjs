@@ -1,4 +1,5 @@
 import {projection, fieldsFor, counterKey, validateScores} from './engine.mjs'
+import {displayScore, parseScore, usesPercent} from './score-input.mjs'
 import {read, write, validate, mergeBackup, recordId} from './storage.mjs'
 
 const $ = selector => document.querySelector(selector)
@@ -67,11 +68,15 @@ function renderBoard() {
   }).join('') || '<p class="empty">Brak pasujących przedmiotów.</p>'
 }
 function inputMarkup(field) {
-  const value = editing.draft.scores[field.key]
-  return '<label class="field"><span>' + escape(field.label) + '</span><span class="numeric"><input type="number" inputmode="' +
-    (field.integer ? 'numeric' : 'decimal') + '" step="' + (field.integer ? '1' : 'any') + '" min="0"' +
-    (field.max != null ? ' max="' + field.max + '"' : '') + ' data-key="' + escape(field.key) +
-    '" placeholder="—" value="' + (value ?? '') + '">' + (field.max != null ? ' / ' + number(field.max) : '') + '</span></label>'
+  const value = displayScore(editing.draft.scores[field.key], field, editing.unit)
+  let suffix = ''
+  if (usesPercent(field, editing.unit)) suffix = '%'
+  else if (field.percentBase != null) suffix = ' / ' + number(field.percentBase)
+  else if (!field.integer) suffix = ' pkt'
+  return '<label class="field"><span>' + escape(field.label) + '</span><span class="numeric">' +
+    '<input type="text" inputmode="' + (field.integer ? 'numeric' : 'decimal') +
+    '" autocomplete="off" data-key="' + escape(field.key) + '" placeholder="—" value="' +
+    value + '"><span>' + suffix + '</span></span></label>'
 }
 function currentRoute() {
   return editing.course.routes.find(r => r.id === editing.draft.route)
@@ -115,6 +120,9 @@ function renderDetail() {
     '</h2></div><button class="close" aria-label="Zamknij">×</button></div><div class="dialog-body"><div class="detail-layout"><div>' +
     (c.routes.length > 1 ? '<label class="route-label">Ścieżka zaliczenia<select id="route">' + c.routes.map(r =>
       '<option value="' + escape(r.id) + '"' + (r.id === route.id ? ' selected' : '') + '>' + escape(r.name) + '</option>').join('') + '</select></label>' : '') +
+    (route.groups.some(id => c.groups.find(g => g.id === id).items.some(i => i.max > 0)) ?
+      '<label class="route-label">Wpisuj wyniki jako<select id="entry-unit"><option value="points">Punkty</option>' +
+      '<option value="percent"' + (editing.unit === 'percent' ? ' selected' : '') + '>Procenty</option></select></label>' : '') +
     fields + '</div><aside class="detail-aside"><h3>Prognoza oceny</h3><div id="preview"></div><details><summary>Zasady zaliczenia</summary><ul class="rules">' +
     rules(c,route) + '</ul></details></aside></div></div><div class="dialog-foot"><span class="small" role="status" id="edit-status">Puste pole oznacza brak wyniku.</span>' +
     '<button id="save" class="button primary">Zapisz wyniki</button></div>'
@@ -122,7 +130,10 @@ function renderDetail() {
 }
 function openCourse(button) {
   const id = button.dataset.course, course = catalog.courses[id], original = getRecord(id, course)
-  editing = {id, course, original:structuredClone(original), draft:structuredClone(original), button}
+  const fields = course.groups.flatMap(fieldsFor)
+  for (const [key, label] of course.counters ?? []) fields.push({key:counterKey(key), label, integer:true})
+  editing = {id, course, recordKey:recordId(semester.id, id), fields:new Map(fields.map(f => [f.key, f])),
+    unit:'points', original:structuredClone(original), draft:structuredClone(original)}
   renderDetail()
   const rect = button.closest('.card').getBoundingClientRect()
   detail.showModal()
@@ -135,7 +146,8 @@ function openCourse(button) {
 }
 function checkDraft() {
   try {
-    if (detail.querySelector('input:invalid')) throw Error('Popraw wartość w oznaczonym polu.')
+    const invalid = detail.querySelector('input:invalid')
+    if (invalid) throw Error(invalid.validationMessage)
     validateScores(editing.course,editing.draft.scores)
     $('#save').disabled = false
     $('#edit-status').textContent = 'Zapisz, aby zachować zmiany.'
@@ -149,12 +161,12 @@ function checkDraft() {
   }
 }
 function closeDetail() {
-  if (JSON.stringify(editing.draft) === JSON.stringify(editing.original) || confirm('Odrzucić niezapisane zmiany?')) detail.close()
+  if ((!detail.querySelector('input:invalid') && JSON.stringify(editing.draft) === JSON.stringify(editing.original)) || confirm('Odrzucić niezapisane zmiany?')) detail.close()
 }
 function saveDraft() {
   if (!checkDraft()) return
   try {
-    const latest = read(catalog), id = recordId(semester.id, editing.id)
+    const latest = read(catalog), id = editing.recordKey
     const old = editing.original, draft = editing.draft
     const next = structuredClone(latest.records[id] ?? old)
     for (const key of new Set([...Object.keys(old.scores), ...Object.keys(draft.scores)])) {
@@ -176,11 +188,27 @@ function saveDraft() {
 detail.addEventListener('input', event => {
   const input = event.target
   if (!input.dataset.key) return
-  if (input.value === '') delete editing.draft.scores[input.dataset.key]
-  else editing.draft.scores[input.dataset.key] = input.valueAsNumber
+  const key = input.dataset.key
+  try {
+    const value = parseScore(input.value, editing.fields.get(key), editing.unit)
+    if (value === undefined) delete editing.draft.scores[key]
+    else editing.draft.scores[key] = value
+    input.setCustomValidity('')
+  } catch (error) {
+    input.setCustomValidity(error.message)
+  }
   checkDraft()
 })
 detail.addEventListener('change', event => {
+  if (event.target.id === 'entry-unit') {
+    if (!checkDraft()) { event.target.value = editing.unit; return }
+    editing.unit = event.target.value
+    for (const input of detail.querySelectorAll('input[data-key]')) {
+      const field = editing.fields.get(input.dataset.key)
+      if (field.percentBase > 0) input.closest('.field').outerHTML = inputMarkup(field)
+    }
+    return
+  }
   if (event.target.id !== 'route') return
   if (!checkDraft()) { event.target.value = editing.draft.route; return }
   editing.draft.route = event.target.value

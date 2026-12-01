@@ -145,8 +145,8 @@ export function fieldsFor(group) {
     {key: group.id + '.played', label: 'Pula ocenionych aktywności', max: group.pool}
   ]
   return group.items.flatMap(item => item.factors
-    ? item.factors.map((label, index) => ({key: factorKey(item.id, index), label: item.label + ' · ' + label, max: 1}))
-    : [{key: item.id, label: item.label, max: item.max ?? group.cap}])
+    ? item.factors.map((label, index) => ({key: factorKey(item.id, index), label: item.label + ' · ' + label, max: 1, percentBase: 1}))
+    : [{key: item.id, label: item.label, max: item.max ?? group.cap, percentBase: item.max, unit: group.unit}])
 }
 
 export function validateScores(course, scores) {

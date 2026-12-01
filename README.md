@@ -25,6 +25,8 @@ Wyniki są przechowywane lokalnie dla danej domeny i przeglądarki. **Dane → E
 
 USOS i LeON pełnią rolę źródeł do ręcznego przepisywania punktów. Kopię startową z udostępnionych raportów można zaimportować tak samo jak własny eksport. Prywatne raporty i kopie z katalogu `private/` są wyłączone z Git i obrazu Docker. W LeON wybieraj pozycję swojej grupy oraz kolumnę z oceną. W USOS wybieraj wyniki cząstkowe. Wiersze sum, brakujące i ukryte wyniki pomijaj. Wynik poprawkowy wpisz w miejsce poprzedniego, jeśli tak przewiduje regulamin.
 
+W szczegółach przedmiotu wybierz **Punkty** albo **Procenty**. Możesz także wkleić wartość z jednostką, np. `70,85 %` z LeON lub `14,17 pkt` z USOS. Dla kolokwium za 20 pkt oba wpisy oznaczają ten sam wynik. Pola bez znanego maksimum oraz zbiorcze pule aktywności przyjmują punkty. Jeśli podasz tylko jeden ze składników puli, prognoza pokaże przedział do czasu uzupełnienia drugiego.
+
 ## Semestry i konfiguracje YAML
 
 Tablice są zdefiniowane w `config/semesters.yml`. Lista `courses` wskazuje nazwy plików w `config/courses/` bez rozszerzenia. Można używać tej samej konfiguracji w kilku semestrach. Klucz zapisu zawiera identyfikator semestru i przedmiotu. Zachowuj identyfikatory elementów przy zmianie nazw. Po zmianie YAML przebuduj aplikację lub wykonaj ponowny deploy.

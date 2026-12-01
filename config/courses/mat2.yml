@@ -21,7 +21,8 @@ groups:
     pool: 7
   - id: homework
     name: Prace domowe
-    items: [[H, Zeszyt.online (%), 100]]
+    unit: percent
+    items: [[H, Zeszyt.online, 100]]
     bands: [[0, 0], [51, 1], [61, 2], [71, 3], [81, 4], [91, 5]]
   - id: project
     name: Projekt
