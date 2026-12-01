@@ -16,8 +16,8 @@ test('MAT1 exemption, exam boundaries and forfeiture even with a zero exam', () 
   assert.equal(grade('mat1',scores,1).grade,4)
   assert.equal(grade('mat1',{...scores,E:30}).grade,2)
   assert.equal(grade('mat1',{...scores,E:0},1).unavailable,true)
-  assert.equal(grade('mat1',{K1:10,P:5,E:34.99}).grade,2)
-  assert.equal(grade('mat1',{K1:10,P:5,E:35}).grade,3)
+  assert.equal(grade('mat1',{K1:10,P:5,E:35.99}).grade,2)
+  assert.equal(grade('mat1',{K1:10,P:5,E:36}).grade,3)
   assert.equal(grade('mat1',{'activity.points':4,'counter.abs':3}).parts.activity.total,0)
 })
 test('MAT2 rescales shared results and checks both independent minima', () => {
@@ -107,7 +107,14 @@ test('semester input scales preserve both MAT2 weights and exemption gates', () 
   const lab = {'L1.f0':12,'max:L1.f0':15,'L1.f1':5,'max:L1.f1':10}
   validateScores(course('apro'),lab)
   assert.equal(grade('apro',lab).parts.labs.total,.4)
-  assert.equal(grade('apro',{K1:10,K2:16.13,I2:8,project:15.87}).grade,3)
+})
+
+test('the common passing grade starts at 51 points inclusive', () => {
+  const scores = {K1:10,K2:16.13,I2:8}
+  for (const project of [15.87,16.37,16.86]) {
+    assert.equal(grade('apro',{...scores,project}).grade,2)
+  }
+  assert.equal(grade('apro',{...scores,project:16.87}).grade,3)
 })
 
 test('unknown POTEC and PAPIN maxima distinguish planned work from lost points', () => {
